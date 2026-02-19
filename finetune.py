@@ -19,7 +19,7 @@
 
 import marimo
 
-__generated_with = "0.19.7"
+__generated_with = "0.19.8"
 app = marimo.App(width="medium")
 
 
@@ -65,12 +65,13 @@ def _():
         n_examples: int = Field(default=5, description="Number of training examples to use.")
 
         model_config = ConfigDict(strict=True)
+
     return (ModelParams,)
 
 
 @app.cell
 def _(ModelParams, mo):
-    model_params = ModelParams(**{k.replace("-", "_"): v for k, v in mo.cli_args()._params.items()})
+    model_params = ModelParams(**{k.replace("-", "_"): v for k, v in mo.cli_args().items()})
     return (model_params,)
 
 
@@ -80,7 +81,12 @@ def _(model_params):
     import pandas as pd
     from pathlib import Path
 
-    train_df = pd.read_csv("input/train.csv")
+    _data_path = Path("input/train_simplified.csv")
+    if not _data_path.exists():
+        raise FileNotFoundError(
+            f"{_data_path} not found. Run generate-simplified.py first."
+        )
+    train_df = pd.read_csv(_data_path)
     _prompt_path = Path(f"input/prompts/{model_params.prompt}/v1.md")
     system_prompt = _prompt_path.read_text()
     print(f"Loaded {len(train_df)} training examples")
@@ -122,13 +128,20 @@ def _(mo, model_params):
 
 
 @app.cell
-def _(config_form, json, system_prompt, train_df):
+def _(config_form, json, model_params, system_prompt, train_df):
+    _column_map = {
+        "end-to-end":        ("order", "expected_json"),
+        "simplification":    ("order", "simplified"),
+        "structured-output": ("simplified", "expected_json"),
+    }
+    _user_col, _assistant_col = _column_map[model_params.prompt]
+
     def format_example(row) -> dict:
         return {
             "messages": [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": row["order"]},
-                {"role": "assistant", "content": row["expected_json"]},
+                {"role": "user", "content": row[_user_col]},
+                {"role": "assistant", "content": row[_assistant_col]},
             ]
         }
 
@@ -339,7 +352,7 @@ def _(
     test_order,
     torch,
 ):
-    from schema import Order
+    from barista import Order
 
     def _format_json(text: str) -> str:
         """Try to parse and pretty-print JSON, return original if parsing fails."""

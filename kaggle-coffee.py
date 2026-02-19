@@ -209,7 +209,7 @@ def _():
 
 @app.cell
 def _():
-    from schema import Item, Order
+    from barista import Item, Order
 
     return Item, Order
 
