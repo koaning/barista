@@ -9,7 +9,7 @@
 Barista Bench Schema Definitions
 
 Shared Pydantic models for coffee order parsing.
-Import these in other notebooks with: from schema import Item, Order
+Import these in other notebooks with: from barista import Item, Order
 """
 
 from decimal import Decimal
